@@ -1,0 +1,15 @@
+Update Fitur
+1. pemilihan layout lain (ada pilihan tanpa warna)
+2. opsi untuk A5
+
+
+
+
+Optimasi sistem
+#1. klik simpan autorization otomatis close pop up
+#2. kondisi pada data master surat perintah kerja, jika memang data dari api kosong maka nilainya "-"
+
+
+
+NOTE
+tanda # berarti DONE

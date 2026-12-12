@@ -1,0 +1,29 @@
+{
+  "name": "spk-generator",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Generator PDF Surat Perintah Kerja (SPK) dari data produksi Beecloud 3.0",
+  "engines": {
+    "node": ">=20.19.0"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "test": "node --test tests/*.test.mjs",
+    "dev:vercel": "vercel dev"
+  },
+  "dependencies": {
+    "@react-pdf/renderer": "^4.9.2",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^5.1.1",
+    "autoprefixer": "^10.4.22",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.18",
+    "vite": "^7.2.2"
+  }
+}
