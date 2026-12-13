@@ -75,6 +75,7 @@ test('mapSpk memetakan header dan baris BOM sesuai kontrak', () => {
       no: 1,
       kode: '001425',
       nama: 'Nasi - Bahan Baku',
+      pid: '-',
       qty: 2,
       satuan: 'KG',
       gudang: 'Gudang',
@@ -83,6 +84,7 @@ test('mapSpk memetakan header dan baris BOM sesuai kontrak', () => {
   ]);
 
   assert.equal(spk.hasil[0].ket, 'Utama');
+  assert.equal(spk.hasil[0].pid, '-');
   assert.equal(spk.hasil[0].satuan, 'PORSI');
 });
 

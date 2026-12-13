@@ -6,7 +6,11 @@
  * secara on-demand (termasuk satu kali retry saat menerima HTTP 401).
  */
 
-import { getMockProduction, isMockEnabled } from './mock.js';
+import {
+  getMockProduction,
+  getMockProductionList,
+  isMockEnabled,
+} from './mock.js';
 
 const BEE_BASE_URL = 'https://apibc.bee.id';
 const LOGIN_PATH = '/v1/auth/openapi/login';
@@ -202,6 +206,26 @@ async function requestProduction(type, id, token) {
   }
 }
 
+async function requestProductionList(type, filter, token) {
+  const url = new URL(`${BEE_BASE_URL}/v1/produksi/mfg/${type}`);
+  url.searchParams.set('startdate', filter.startdate);
+  url.searchParams.set('enddate', filter.enddate);
+  if (filter.trxno) url.searchParams.set('trxno', filter.trxno);
+
+  try {
+    return await fetch(url, {
+      method: 'GET',
+      headers: {
+        Accept: 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+  } catch (error) {
+    throw upstreamError('Gagal menghubungi endpoint daftar produksi Beecloud 3.0.', error, 'LIST_NETWORK');
+  }
+}
+
 /**
  * Mengambil objek `data` mentah dari Beecloud 3.0.
  *
@@ -260,6 +284,71 @@ export async function fetchProduction(type, id) {
   }
 
   return data;
+}
+
+/**
+ * Mengambil daftar produksi mentah dari Beecloud 3.0.
+ *
+ * Beecloud belum dipastikan mendukung paginasi pada endpoint daftar, jadi
+ * seluruh hasil filter diambil di server lalu dipotong per halaman sebelum
+ * dikirim ke browser.
+ *
+ * @param {'bom'|'manual'} type
+ * @param {{startdate: string, enddate: string, trxno: string|null}} filter
+ * @returns {Promise<unknown>}
+ */
+export async function fetchProductionList(type, filter) {
+  if (isMockEnabled()) {
+    return getMockProductionList(type, filter);
+  }
+
+  let token = await getAccessToken();
+  let response = await requestProductionList(type, filter, token);
+
+  if (response.status === 401) {
+    tokenCache = null;
+    token = await getAccessToken({ force: true });
+    response = await requestProductionList(type, filter, token);
+  }
+
+  if (response.status === 401) {
+    throw upstreamError(
+      'Beecloud 3.0 tetap membalas HTTP 401 setelah login ulang.',
+      undefined,
+      'AUTH',
+    );
+  }
+
+  if (response.status === 404) {
+    // Tidak ada produksi pada rentang tersebut diperlakukan sebagai daftar kosong.
+    return { data: [] };
+  }
+
+  if (!response.ok) {
+    throw upstreamError(
+      `Beecloud 3.0 membalas HTTP ${response.status} untuk daftar produksi.`,
+      undefined,
+      'LIST_REJECTED',
+    );
+  }
+
+  const rawBody = await response.text();
+  let payload = null;
+  try {
+    payload = rawBody ? JSON.parse(rawBody) : null;
+  } catch (error) {
+    throw upstreamError(
+      'Response daftar produksi Beecloud 3.0 bukan JSON yang valid.',
+      error,
+      'INVALID_JSON',
+    );
+  }
+
+  if (!payload || payload.status === false) {
+    return { data: [] };
+  }
+
+  return payload.data ?? payload;
 }
 
 export { USER_MESSAGES };

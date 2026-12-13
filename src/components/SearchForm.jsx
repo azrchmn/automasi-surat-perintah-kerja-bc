@@ -83,17 +83,26 @@ function ErrorAlert({ children }) {
   );
 }
 
+const inputClassName =
+  "h-12 w-full rounded-xl border border-slate-300 bg-white px-3 text-[15px] font-medium text-slate-900 shadow-sm outline-none transition placeholder:font-normal placeholder:text-slate-400 hover:border-slate-400 focus:border-navy-700 focus:ring-4 focus:ring-navy-900/10 disabled:cursor-wait disabled:bg-slate-50 disabled:text-slate-500";
+
+const labelClassName =
+  "text-xs font-semibold uppercase tracking-wide text-slate-500";
+
 export default function SearchForm({
   type,
   onTypeChange,
-  id,
-  onIdChange,
+  filters,
+  onFilterChange,
   onSubmit,
   loading,
   error,
+  children,
 }) {
-  const inputId = useId();
   const typeId = useId();
+  const startId = useId();
+  const endId = useId();
+  const trxnoId = useId();
 
   return (
     <section className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-card sm:p-6">
@@ -102,17 +111,14 @@ export default function SearchForm({
           Parameter SPK
         </h2>
         <p className="mt-1 text-sm leading-5 text-slate-500">
-          Pilih jenis produksi lalu masukkan ID dari Beecloud 3.0
+          Pilih jenis produksi, saring daftar (opsional), lalu tampilkan SPK.
         </p>
       </div>
 
       <form onSubmit={onSubmit} className="mt-5" noValidate>
-        <div className="grid gap-4 sm:grid-cols-[minmax(0,220px)_minmax(0,1fr)] lg:grid-cols-[minmax(0,200px)_minmax(0,1fr)_auto] lg:items-end">
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.1fr)_auto] xl:items-end">
           <fieldset>
-            <legend
-              id={typeId}
-              className="text-xs font-semibold uppercase tracking-wide text-slate-500"
-            >
+            <legend id={typeId} className={labelClassName}>
               Jenis produksi
             </legend>
 
@@ -157,62 +163,62 @@ export default function SearchForm({
           </fieldset>
 
           <div>
-            <label
-              htmlFor={inputId}
-              className="text-xs font-semibold uppercase tracking-wide text-slate-500"
-            >
-              ID produksi
+            <label htmlFor={startId} className={labelClassName}>
+              Dari tanggal
             </label>
+            <input
+              id={startId}
+              name="startdate"
+              type="date"
+              value={filters.startdate}
+              onChange={(event) =>
+                onFilterChange("startdate", event.target.value)
+              }
+              disabled={loading}
+              className={`${inputClassName} mt-2`}
+            />
+          </div>
 
-            <div className="relative mt-2">
-              <span className="pointer-events-none absolute inset-y-0 left-0 flex w-8 items-center justify-center text-sm font-medium text-slate-400">
-                #
-              </span>
-              <input
-                id={inputId}
-                name="id"
-                type="text"
-                inputMode="numeric"
-                autoComplete="off"
-                pattern="[0-9]*"
-                placeholder="Contoh: 24"
-                value={id}
-                onChange={(event) =>
-                  onIdChange(event.target.value.replace(/\D/g, ""))
-                }
-                disabled={loading}
-                className="h-12 w-full rounded-xl border border-slate-300 bg-white pl-8 pr-9 text-[15px] font-medium tabular-nums text-slate-900 shadow-sm outline-none transition placeholder:font-normal placeholder:text-slate-400 hover:border-slate-400 focus:border-navy-700 focus:ring-4 focus:ring-navy-900/10 disabled:cursor-wait disabled:bg-slate-50 disabled:text-slate-500"
-              />
-              {id ? (
-                <button
-                  type="button"
-                  onClick={() => onIdChange("")}
-                  disabled={loading}
-                  className="absolute inset-y-0 right-1 my-auto flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 transition hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-navy-700 disabled:opacity-50"
-                  aria-label="Hapus ID"
-                >
-                  <svg
-                    viewBox="0 0 20 20"
-                    fill="none"
-                    aria-hidden="true"
-                    className="h-4 w-4"
-                  >
-                    <path
-                      d="m6.5 6.5 7 7m0-7-7 7"
-                      stroke="currentColor"
-                      strokeWidth="1.6"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </button>
-              ) : null}
-            </div>
+          <div>
+            <label htmlFor={endId} className={labelClassName}>
+              Sampai tanggal
+            </label>
+            <input
+              id={endId}
+              name="enddate"
+              type="date"
+              value={filters.enddate}
+              onChange={(event) =>
+                onFilterChange("enddate", event.target.value)
+              }
+              disabled={loading}
+              className={`${inputClassName} mt-2`}
+            />
+          </div>
+
+          <div>
+            <label htmlFor={trxnoId} className={labelClassName}>
+              Nomor produksi
+            </label>
+            <input
+              id={trxnoId}
+              name="trxno"
+              type="text"
+              autoComplete="off"
+              spellCheck={false}
+              maxLength={30}
+              placeholder="Contoh: PD00001003"
+              value={filters.trxno}
+              onChange={(event) => onFilterChange("trxno", event.target.value)}
+              disabled={loading}
+              className={`${inputClassName} mt-2`}
+            />
           </div>
 
           <button
             type="submit"
             disabled={loading}
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-navy-900 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-navy-900/20 disabled:cursor-wait disabled:bg-navy-800 sm:col-span-2 lg:col-span-1 lg:w-auto lg:whitespace-nowrap lg:px-4"
+            className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-navy-900 px-5 text-sm font-semibold text-white shadow-sm transition hover:bg-navy-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-navy-900/20 disabled:cursor-wait disabled:bg-navy-800 sm:col-span-2 xl:col-span-1 xl:w-auto xl:whitespace-nowrap"
           >
             {loading ? (
               <>
@@ -267,14 +273,17 @@ export default function SearchForm({
           </button>
         </div>
 
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+        <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-1 w-1 rounded-full bg-slate-400" />
+            Kosong = semua tanggal (17 Agustus 1945 – hari ini)
+          </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="h-1 w-1 rounded-full bg-slate-400" />
             {type === "bom"
               ? "Produksi berbasis bill of materials."
               : "Produksi manual tanpa bill of materials."}
           </span>
-          <span>Hanya angka, sesuai ID produksi di Beecloud 3.0</span>
         </div>
 
         {error ? (
@@ -310,6 +319,10 @@ export default function SearchForm({
           tidak pernah dikirim ke browser.
         </p>
       </div>
+
+      {children ? (
+        <div className="mt-5 border-t border-slate-100 pt-5">{children}</div>
+      ) : null}
     </section>
   );
 }

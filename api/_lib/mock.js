@@ -200,6 +200,121 @@ const MOCK_PRODUCTIONS = {
   },
 };
 
-export function getMockProduction(type, id) {
-  return MOCK_PRODUCTIONS[type]?.[String(id)] ?? null;
+/**
+ * Data daftar tambahan untuk menguji paginasi, filter tanggal, dan filter
+ * nomor produksi di mode BEE_MOCK. Detail untuk ID ini dibuat dari data
+ * contoh utama dengan header yang disesuaikan.
+ */
+const EXTRA_BOM = Array.from({ length: 12 }, (_, index) => ({
+  id: 26 + index,
+  trxno: `PD00002${String(index + 1).padStart(3, '0')}`,
+  trxdate: [
+    '2026-12-01T17:00:00Z',
+    '2026-11-15T17:00:00Z',
+    '2026-10-20T17:00:00Z',
+    '2025-12-31T17:00:00Z',
+  ][index % 4],
+  wh: index % 3 === 0 ? 'Gudang Bahan Baku' : 'Gudang',
+  branch: index % 4 === 0 ? null : 'Cabang Surabaya',
+  bp: index % 5 === 0 ? null : { code: `0200${index + 1}`, label: `Customer B${index + 1}` },
+}));
+
+const EXTRA_MANUAL = Array.from({ length: 12 }, (_, index) => ({
+  id: 38 + index,
+  trxno: `PD00003${String(index + 1).padStart(3, '0')}`,
+  trxdate: [
+    '2026-12-05T17:00:00Z',
+    '2026-11-20T17:00:00Z',
+    '2026-09-10T17:00:00Z',
+    '2025-08-17T17:00:00Z',
+  ][index % 4],
+  wh: index % 2 === 0 ? 'Gudang Utama' : 'Gudang',
+  branch: null,
+  bp: null,
+}));
+
+function listRowFromHeader(header) {
+  return {
+    id: header.id,
+    trxno: header.trxno,
+    trxdate: header.trxdate,
+    wh_id: header.wh_id,
+    branch_id: header.branch_id,
+    bp_id: header.bp_id,
+  };
 }
+
+const CORE_BOM = [
+  { id: 24, ...BOM_24.mfg },
+  { id: 100, ...buildLongData(false).mfg },
+];
+const CORE_MANUAL = [
+  { id: 25, ...MANUAL_25.mfg },
+  { id: 101, ...buildLongData(true).mfg },
+];
+
+const MOCK_LIST = {
+  bom: [...CORE_BOM, ...EXTRA_BOM].map((entry) =>
+    listRowFromHeader({
+      ...entry,
+      wh_id: entry.wh_id ?? { label: entry.wh },
+      branch_id: entry.branch_id ?? (entry.branch ? { label: entry.branch } : null),
+      bp_id: entry.bp_id ?? entry.bp ?? null,
+    }),
+  ),
+  manual: [...CORE_MANUAL, ...EXTRA_MANUAL].map((entry) =>
+    listRowFromHeader({
+      ...entry,
+      wh_id: entry.wh_id ?? { label: entry.wh },
+      branch_id: null,
+      bp_id: null,
+    }),
+  ),
+};
+
+export function getMockProductionList(type, filter = {}) {
+  const rows = MOCK_LIST[type] ?? [];
+  if (!filter.startdate || !filter.enddate) return rows;
+
+  const jakartaDate = (value) => {
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return '';
+    return new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Asia/Jakarta',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(date);
+  };
+
+  return rows.filter((row) => {
+    const day = jakartaDate(row.trxdate);
+    return day >= filter.startdate && day <= filter.enddate;
+  });
+}
+
+export function getMockProduction(type, id) {
+  const direct = MOCK_PRODUCTIONS[type]?.[String(id)];
+  if (direct) return direct;
+
+  const entry = MOCK_LIST[type]?.find(
+    (row) => String(row.id) === String(id),
+  );
+  if (!entry) return null;
+
+  const base = JSON.parse(
+    JSON.stringify(type === 'bom' ? BOM_24 : MANUAL_25),
+  );
+  base.mfg.trxno = entry.trxno;
+  base.mfg.trxdate = entry.trxdate;
+  base.mfg.wh_id = entry.wh_id;
+  base.mfg.branch_id = type === 'manual' ? null : entry.branch_id;
+  base.mfg.bp_id = type === 'manual' ? null : entry.bp_id;
+  if (type === 'manual') {
+    base.mfg.bom_id = null;
+    base.mfg.emp_id = null;
+  }
+
+  return base;
+}
+

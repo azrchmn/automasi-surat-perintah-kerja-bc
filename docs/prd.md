@@ -2,13 +2,17 @@
 
 |                 |                                                                           |
 | --------------- | ------------------------------------------------------------------------- |
-| **Versi**       | 0.3 (Final draft)                                                         |
-| **Tanggal**     | 11 Desember 2026                                                          |
-| **Status**      | Siap dikembangkan; menunggu identitas perusahaan dan logo untuk kop surat |
-| **Sumber data** | Beecloud Open API                                                         |
-| **Layout SPK**  | Disetujui: https://claude.ai/artifact/DnGFDwfMQdZbZnLMQvgbnh              |
+| **Versi**       | 1.2 (Diperbarui)                                                          |
+| **Tanggal**     | 13 Desember 2026                                                          |
+| **Status**      | Diimplementasikan; siap produksi (identitas perusahaan masih dapat diisi)  |
+| **Sumber data** | Beecloud 3.0 Open API                                                     |
+| **Layout SPK**  | Satu layout A4 potret Grafik Report (`layout_spk/spk-a4-grafik-report/`)   |
 
 **Perubahan dari v0.2:** layout SPK disetujui dan didokumentasikan (bagian 11.1), asumsi default dirapikan, pertanyaan terbuka dipersempit.
+
+**Perubahan dari v0.3:** seluruh update sistem sampai v1.2 sudah digabungkan ke dokumen ini. Ringkasannya ada di bagian 18, riwayat versi di bagian 19, dan rincian lengkapnya di `prd-update-v1.0.md`.
+
+> **Catatan pembacaan:** bagian 1–17 mempertahankan isi PRD dasar v0.3 sebagai acuan historis. Bila ada bagian yang berbeda dengan kondisi sistem sekarang, yang berlaku adalah ringkasan update di bagian 18 (dan `prd-update-v1.0.md`).
 
 ---
 
@@ -397,3 +401,54 @@ Identitas kop surat disimpan di `src/config/company.js` agar mudah diganti tanpa
 
 1. **Identitas kop surat:** nama perusahaan, alamat, telepon, email, dan file logo (PNG/JPG). Sebelum ada, kop memakai placeholder.
 2. **Verifikasi saat pengujian:** bentuk response login (apakah ada masa berlaku token) dan response Beecloud untuk ID tidak ditemukan. Tidak menghambat pengembangan karena sudah ada penanganan default (bagian 9.5).
+3. **Response daftar produksi:** format tanggal, mekanisme paginasi, dan keberadaan field `id` per baris.
+4. **Pencocokan nomor produksi:** persis atau sebagian.
+5. **Proteksi akses:** aplikasi tetap publik atau diberi pembatas sederhana.
+
+## 18. Update Sistem (v1.0 – v1.2)
+
+Bagian ini mencatat seluruh perubahan yang sudah ada di sistem sekarang, termasuk fitur yang ditambahkan lalu dihapus. Rincian lengkap ada di `prd-update-v1.0.md`.
+
+**Alur pencarian dan daftar produksi**
+
+- Input ID produksi dihapus, diganti filter **rentang tanggal** dan **nomor produksi** (keduanya opsional) serta tombol **Tampilkan SPK**.
+- Backend menerapkan default tanggal: `startdate` 17 Agustus 1945 dan `enddate` hari ini (Asia/Jakarta). Nomor produksi dikirim sebagai `trxno` dan dapat digabung dengan tanggal.
+- Tabel daftar produksi: No, Nomor Produksi, Tanggal, Gudang, Cabang, Customer, Aksi; paginasi 10/25/50 dengan nomor urut berlanjut.
+- Kolom **Gudang, Cabang, Customer** diambil dari endpoint detail per ID (`/v1/produksi/mfg/{bom|manual}/view/{id}`), bukan dari response daftar.
+- Endpoint baru `GET /api/spk-list`; `GET /api/spk` tetap dipakai untuk detail ketiga aksi.
+
+**Aksi dokumen**
+
+- **View** membuka pop up pratinjau (dapat ditutup dengan tombol, Esc, atau klik di luar) dan menyediakan Unduh/Print.
+- **Unduh** mengunduh otomatis `SPK-{trxno}.pdf`.
+- **Print** membuka tab baru dengan tampilan cetak browser; tab dibuka sinkron saat klik agar tidak diblokir popup blocker.
+- Detail SPK di-cache di memori sesi agar aksi berulang tidak memanggil API lagi.
+
+**Layout dokumen**
+
+- Empat layout lama (Klasik Navy, Formal Grid, Modern Biru A4, Monospace Kompak A5), panel **Layout Dokumen**, preferensi layout `spk-layout-v1`, dan thumbnail `public/layouts/` **dihapus**.
+- Sekarang hanya ada **satu layout A4 potret Grafik Report** berdasarkan `layout_spk/spk-a4-grafik-report/` (hitam putih, kop bergaris ganda, judul tengah, tabel informasi, tabel item 7 kolom dengan **PID**, kotak Keterangan/Catatan, tanda tangan 3 kolom, footer bernomor halaman).
+- Kolom **Keterangan** pada tabel item dihapus.
+- Panel pratinjau tetap (`SpkPreview.jsx`) dihapus; pratinjau hanya di pop up.
+
+**Identitas dokumen dan pengaturan**
+
+- Panel **Identitas Dokumen** (nama perusahaan, alamat, telepon, email, logo maks. 500 KB, nama Diperiksa/Disetujui) tetap tersimpan di `localStorage` (`spk-document-details-v1`) dan tidak dikirim ke server.
+- Panel identitas dipindahkan ke dalam kartu **Parameter SPK** agar tabel daftar produksi memakai lebar penuh; isian ditata dua kolom di layar lebar.
+- Panel **Authorization** membaca/menulis `.env.local` hanya di server pengembangan lokal.
+- Mode data contoh `BEE_MOCK` diperluas: detail ID 24/25/100/101 dan baris daftar tambahan yang dapat difilter/dipaginasi; tidak aktif di production.
+
+**Teknis**
+
+- Mesin pagination tunggal di `pdfUtils.js`; tinggi kop halaman pertama, tinggi baris, dan blok penutup dikalibrasi agar dokumen panjang tidak meluap atau menghasilkan halaman kosong.
+- Vite dev server menyediakan adapter untuk `/api/spk-list`, `/api/spk`, dan `/api/credentials`.
+- Hook `useDebouncedValue` dihapus karena tidak dipakai lagi.
+
+## 19. Riwayat Versi
+
+| Versi   | Tanggal     | Ringkasan                                                                                                                                   |
+| ------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| 0.3     | 11 Des 2026 | PRD dasar. Layout SPK A4 disetujui; asumsi default dirapikan; pertanyaan terbuka dipersempit.                                                |
+| 1.0     | 13 Des 2026 | Multi-layout A4/A5 (4 varian), pemilih & persistensi layout, kolom PID, identitas dokumen editable, panel Authorization lokal, `BEE_MOCK`, pagination per layout. |
+| 1.1     | 13 Des 2026 | Update flow: filter tanggal + nomor produksi menggantikan input ID, tabel daftar produksi, aksi View/Unduh/Print, endpoint `/api/spk-list`.   |
+| **1.2** | 13 Des 2026 | **Konsolidasi ke PRD ini:** satu layout A4 Grafik Report (4 layout & panel Layout dihapus), pratinjau pop up (panel tetap dihapus), panel identitas dipindah ke kartu Parameter SPK, kolom tabel daftar dari detail per ID, kalibrasi pagination, tabel lebar penuh. |

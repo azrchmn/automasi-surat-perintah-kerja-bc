@@ -61,7 +61,12 @@ function ChevronIcon({ open }) {
   );
 }
 
-export default function DocumentSettings({ details = {}, onChange, onReset }) {
+export default function DocumentSettings({
+  details = {},
+  onChange,
+  onReset,
+  embedded = false,
+}) {
   const [open, setOpen] = useState(true);
   const [logoError, setLogoError] = useState("");
   const panelId = useId();
@@ -71,6 +76,11 @@ export default function DocumentSettings({ details = {}, onChange, onReset }) {
   const filledCount = Object.values(details ?? {}).filter(
     (value) => typeof value === "string" && value.trim(),
   ).length;
+
+  const fieldsClassName = embedded
+    ? "grid gap-3 sm:grid-cols-2"
+    : "space-y-3";
+  const groupTitleFull = embedded ? "sm:col-span-2" : "";
 
   function handleField(field) {
     return (event) => onChange(field, event.target.value);
@@ -121,13 +131,22 @@ export default function DocumentSettings({ details = {}, onChange, onReset }) {
   }
 
   return (
-    <section className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card">
+    <section
+      className={
+        embedded
+          ? ""
+          : "overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-card"
+      }
+    >
       <button
         type="button"
         onClick={() => setOpen((value) => !value)}
         aria-expanded={open}
         aria-controls={panelId}
-        className="flex w-full items-center gap-3 px-5 py-4 text-left transition hover:bg-slate-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy-700"
+        className={[
+          "flex w-full items-center gap-3 text-left transition hover:bg-slate-50/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-navy-700",
+          embedded ? "-mx-2 rounded-xl px-2 py-2" : "px-5 py-4",
+        ].join(" ")}
       >
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-navy-50 text-navy-800">
           <svg
@@ -174,7 +193,10 @@ export default function DocumentSettings({ details = {}, onChange, onReset }) {
       <div
         id={panelId}
         hidden={!open}
-        className="border-t border-slate-100 px-5 pb-4 pt-4"
+        className={[
+          "border-t border-slate-100 pt-4",
+          embedded ? "" : "px-5 pb-4",
+        ].join(" ")}
       >
         <div className="flex items-center gap-3">
           <span className="flex h-[72px] w-[108px] shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50">
@@ -226,8 +248,8 @@ export default function DocumentSettings({ details = {}, onChange, onReset }) {
           />
         </div>
 
-        <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
-          <p className={groupTitleClassName}>Perusahaan</p>
+        <div className={`mt-4 ${fieldsClassName} border-t border-slate-100 pt-4`}>
+          <p className={`${groupTitleClassName} ${groupTitleFull}`}>Perusahaan</p>
           <TextField
             id={`${fieldId}-name`}
             name="companyName"
@@ -248,8 +270,8 @@ export default function DocumentSettings({ details = {}, onChange, onReset }) {
           />
         </div>
 
-        <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
-          <p className={groupTitleClassName}>Kontak</p>
+        <div className={`mt-4 ${fieldsClassName} border-t border-slate-100 pt-4`}>
+          <p className={`${groupTitleClassName} ${groupTitleFull}`}>Kontak</p>
           <TextField
             id={`${fieldId}-phone`}
             name="companyPhone"
@@ -274,8 +296,10 @@ export default function DocumentSettings({ details = {}, onChange, onReset }) {
           />
         </div>
 
-        <div className="mt-4 space-y-3 border-t border-slate-100 pt-4">
-          <p className={groupTitleClassName}>Tanda tangan</p>
+        <div className={`mt-4 ${fieldsClassName} border-t border-slate-100 pt-4`}>
+          <p className={`${groupTitleClassName} ${groupTitleFull}`}>
+            Tanda tangan
+          </p>
           <TextField
             id={`${fieldId}-checked`}
             name="checkedBy"
@@ -294,7 +318,7 @@ export default function DocumentSettings({ details = {}, onChange, onReset }) {
             placeholder="Nama penyetuju"
             autoComplete="off"
           />
-          <p className="text-[10px] leading-4 text-slate-400">
+          <p className={`text-[10px] leading-4 text-slate-400 ${groupTitleFull}`}>
             &quot;Dibuat oleh&quot; diambil otomatis dari data Beecloud 3.0
           </p>
         </div>

@@ -1,22 +1,24 @@
 import { useEffect, useRef, useState } from "react";
 import AuthSettings from "./components/AuthSettings.jsx";
 import DocumentSettings from "./components/DocumentSettings.jsx";
+import ProductionList from "./components/ProductionList.jsx";
 import SearchForm from "./components/SearchForm.jsx";
-import SpkPreview from "./components/SpkPreview.jsx";
-import { useDebouncedValue } from "./hooks/useDebouncedValue.js";
+import SpkModal from "./components/SpkModal.jsx";
+import { useSpkList } from "./hooks/useSpkList.js";
 import {
   clearDocumentDetails,
   createEmptyDocumentDetails,
   loadDocumentDetails,
   saveDocumentDetails,
 } from "./lib/documentDetails.js";
+import {
+  downloadSpkPdf,
+  printSpkPdf,
+  reservePrintTab,
+} from "./lib/spkActions.js";
 
-const ERROR_MESSAGES = {
-  network:
-    "Tidak dapat terhubung ke server. Periksa koneksi internet lalu coba lagi.",
-  generic:
-    "Terjadi kesalahan saat mengambil data. Coba lagi beberapa saat lagi.",
-};
+const DETAIL_ERROR =
+  "Gagal mengambil detail produksi. Coba lagi beberapa saat lagi.";
 
 function AppLogo() {
   return (
@@ -44,88 +46,270 @@ function AppLogo() {
   );
 }
 
-function ResultSummary({ spk, countBahan, countHasil }) {
-  return (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 rounded-xl border border-slate-200/80 bg-white px-4 py-3 text-xs text-slate-600 shadow-sm">
-      <span className="inline-flex items-center gap-1.5 font-medium text-emerald-700">
-        <span className="flex h-4 w-4 items-center justify-center rounded-full bg-emerald-50">
-          <svg
-            viewBox="0 0 20 20"
-            fill="none"
-            aria-hidden="true"
-            className="h-3 w-3"
-          >
-            <path
-              d="m5.2 10.2 3.1 3.1 6.5-6.6"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
-          </svg>
-        </span>
-        Data ditemukan
-      </span>
-      <span>
-        <span className="text-slate-400">Nomor</span>{" "}
-        <span className="font-medium text-slate-700">{spk.nomor}</span>
-      </span>
-      <span>
-        <span className="text-slate-400">Tanggal</span>{" "}
-        <span className="font-medium text-slate-700">{spk.tanggal}</span>
-      </span>
-      <span>
-        <span className="text-slate-400">Bahan</span>{" "}
-        <span className="font-medium text-slate-700">{countBahan}</span>
-      </span>
-      <span>
-        <span className="text-slate-400">Hasil</span>{" "}
-        <span className="font-medium text-slate-700">{countHasil}</span>
-      </span>
-    </div>
-  );
-}
+const EMPTY_FILTERS = {
+  startdate: "",
+  enddate: "",
+  trxno: "",
+};
 
 export default function App() {
   const [type, setType] = useState("bom");
-  const [id, setId] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState(null);
-  const [spk, setSpk] = useState(null);
+  const [filters, setFilters] = useState(EMPTY_FILTERS);
+  const [formError, setFormError] = useState(null);
   const [details, setDetails] = useState(loadDocumentDetails);
+  const list = useSpkList();
 
-  // Preview memakai nilai yang sudah stabil supaya PDF tidak dibuat ulang
-  // pada setiap ketikan di form identitas.
-  const previewDetails = useDebouncedValue(details, 350);
+  const [modal, setModal] = useState(null);
+  const [busy, setBusy] = useState({});
+  const [actionError, setActionError] = useState(null);
+  const [modalBusy, setModalBusy] = useState({
+    download: false,
+    print: false,
+  });
 
-  const abortRef = useRef(null);
-  const requestRef = useRef(0);
-  const previewRef = useRef(null);
-
-  useEffect(() => {
-    return () => {
-      abortRef.current?.abort();
-    };
-  }, []);
+  const detailCache = useRef(new Map());
 
   useEffect(() => {
     saveDocumentDetails(details);
   }, [details]);
 
+  function setRowBusy(id, action) {
+    setBusy((current) => ({ ...current, [id]: action }));
+  }
+
+  function clearRowBusy(id) {
+    setBusy((current) => {
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+  }
+
   function handleTypeChange(nextType) {
     if (nextType === type) return;
 
-    abortRef.current?.abort();
-    requestRef.current += 1;
     setType(nextType);
-    setError(null);
-    setSpk(null);
-    setLoading(false);
+    setFormError(null);
+    setActionError(null);
+    setModal(null);
+    list.reset();
   }
 
-  function handleIdChange(value) {
-    setId(value);
-    if (error) setError(null);
+  function handleFilterChange(field, value) {
+    setFilters((current) => ({ ...current, [field]: value }));
+    if (formError) setFormError(null);
+  }
+
+  function validateFilters() {
+    if (
+      filters.startdate &&
+      filters.enddate &&
+      filters.enddate < filters.startdate
+    ) {
+      return "Tanggal akhir tidak boleh lebih awal dari tanggal awal.";
+    }
+
+    return null;
+  }
+
+  /**
+   * Filter yang sedang aktif di tabel. Paginasi dan perubahan jumlah baris
+   * memakai filter efektif dari pencarian terakhir, bukan isian form yang
+   * mungkin sudah diubah tetapi belum dikirim.
+   */
+  function effectiveFilters() {
+    if (!list.filter) return filters;
+
+    return {
+      startdate: list.filter.startdate || "",
+      enddate: list.filter.enddate || "",
+      trxno: list.filter.trxno || "",
+    };
+  }
+
+  async function handleSubmit(event) {
+    event?.preventDefault();
+
+    const validation = validateFilters();
+    if (validation) {
+      setFormError(validation);
+      return;
+    }
+
+    setFormError(null);
+    setActionError(null);
+
+    await list.load({
+      type,
+      ...filters,
+      page: 1,
+      limit: list.limit,
+    });
+  }
+
+  async function handlePageChange(page) {
+    if (page < 1) return;
+    await list.load({
+      type,
+      ...effectiveFilters(),
+      page,
+      limit: list.limit,
+    });
+  }
+
+  async function handleLimitChange(limit) {
+    await list.load({
+      type,
+      ...effectiveFilters(),
+      page: 1,
+      limit,
+    });
+  }
+
+  function getDetail(item) {
+    const id = item?.id;
+    if (id === null || id === undefined) {
+      return Promise.reject(new Error("ID produksi tidak tersedia."));
+    }
+
+    const key = `${type}:${id}`;
+    if (detailCache.current.has(key)) {
+      return detailCache.current.get(key);
+    }
+
+    const promise = fetch(
+      `/api/spk?type=${encodeURIComponent(type)}&id=${encodeURIComponent(id)}`,
+      { headers: { Accept: "application/json" } },
+    )
+      .then(async (response) => {
+        let payload = null;
+        try {
+          payload = await response.json();
+        } catch {
+          payload = null;
+        }
+
+        if (!response.ok) {
+          throw new Error(payload?.error || DETAIL_ERROR);
+        }
+
+        if (!payload || typeof payload !== "object") {
+          throw new Error(DETAIL_ERROR);
+        }
+
+        return payload;
+      })
+      .catch((error) => {
+        detailCache.current.delete(key);
+        throw error;
+      });
+
+    detailCache.current.set(key, promise);
+    return promise;
+  }
+
+  function beginRowAction(item, action) {
+    const id = item?.id;
+    setRowBusy(id, action);
+    setActionError(null);
+    return () => clearRowBusy(id);
+  }
+
+  async function handleView(item) {
+    if (busy[item.id]) return;
+
+    const done = beginRowAction(item, "view");
+    try {
+      const spk = await getDetail(item);
+      setModal({ item, spk });
+    } catch (error) {
+      setActionError(error?.message || DETAIL_ERROR);
+    } finally {
+      done();
+    }
+  }
+
+  async function handleDownload(item) {
+    if (busy[item.id]) return;
+
+    const done = beginRowAction(item, "download");
+    try {
+      const spk = await getDetail(item);
+      await downloadSpkPdf(spk, details);
+    } catch (error) {
+      setActionError(error?.message || DETAIL_ERROR);
+    } finally {
+      done();
+    }
+  }
+
+  async function handlePrint(item) {
+    if (busy[item.id]) return;
+
+    let tab;
+    try {
+      tab = reservePrintTab();
+    } catch (error) {
+      setActionError(error.message);
+      return;
+    }
+
+    const done = beginRowAction(item, "print");
+    try {
+      const spk = await getDetail(item);
+      await printSpkPdf(tab, spk, details);
+    } catch (error) {
+      try {
+        tab?.close();
+      } catch {
+        // abaikan
+      }
+      setActionError(error?.message || DETAIL_ERROR);
+    } finally {
+      done();
+    }
+  }
+
+  async function handleModalDownload() {
+    if (!modal || modalBusy.download) return;
+
+    setModalBusy((current) => ({ ...current, download: true }));
+    setActionError(null);
+
+    try {
+      await downloadSpkPdf(modal.spk, details);
+    } catch (error) {
+      setActionError(error?.message || DETAIL_ERROR);
+    } finally {
+      setModalBusy((current) => ({ ...current, download: false }));
+    }
+  }
+
+  async function handleModalPrint() {
+    if (!modal || modalBusy.print) return;
+
+    let tab;
+    try {
+      tab = reservePrintTab();
+    } catch (error) {
+      setActionError(error.message);
+      return;
+    }
+
+    setModalBusy((current) => ({ ...current, print: true }));
+
+    try {
+      await printSpkPdf(tab, modal.spk, details);
+    } catch (error) {
+      try {
+        tab?.close();
+      } catch {
+        // abaikan
+      }
+      setActionError(error?.message || DETAIL_ERROR);
+    } finally {
+      setModalBusy((current) => ({ ...current, print: false }));
+    }
   }
 
   function handleDetailsChange(field, value) {
@@ -137,86 +321,10 @@ export default function App() {
     setDetails(createEmptyDocumentDetails());
   }
 
-  async function handleSubmit(event) {
-    event?.preventDefault();
-
-    const normalizedId = id.trim();
-
-    if (!normalizedId) {
-      setError("ID produksi wajib diisi.");
-      return;
-    }
-
-    if (!/^\d+$/.test(normalizedId)) {
-      setError("ID produksi hanya boleh berisi angka.");
-      return;
-    }
-
-    abortRef.current?.abort();
-    const controller = new AbortController();
-    abortRef.current = controller;
-
-    const requestId = requestRef.current + 1;
-    requestRef.current = requestId;
-
-    setLoading(true);
-    setError(null);
-    setSpk(null);
-
-    try {
-      const response = await fetch(
-        `/api/spk?type=${encodeURIComponent(type)}&id=${encodeURIComponent(normalizedId)}`,
-        {
-          headers: { Accept: "application/json" },
-          signal: controller.signal,
-        },
-      );
-
-      let payload = null;
-      try {
-        payload = await response.json();
-      } catch {
-        payload = null;
-      }
-
-      if (requestRef.current !== requestId) return;
-
-      if (!response.ok) {
-        setError(payload?.error || ERROR_MESSAGES.generic);
-        return;
-      }
-
-      if (!payload || typeof payload !== "object") {
-        setError(ERROR_MESSAGES.generic);
-        return;
-      }
-
-      setSpk(payload);
-
-      if (window.matchMedia("(max-width: 1023px)").matches) {
-        window.setTimeout(() => {
-          previewRef.current?.scrollIntoView({
-            behavior: "smooth",
-            block: "start",
-          });
-        }, 80);
-      }
-    } catch (fetchError) {
-      if (fetchError?.name === "AbortError") return;
-      if (requestRef.current !== requestId) return;
-
-      setError(ERROR_MESSAGES.network);
-    } finally {
-      if (requestRef.current === requestId) {
-        setLoading(false);
-      }
-    }
-  }
-
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-30 border-b border-slate-200/70 bg-white/80 backdrop-blur-md">
-        <div className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex h-16 w-full max-w-7xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-3">
             <AppLogo />
             <div className="leading-tight">
@@ -239,7 +347,39 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 pb-14 pt-8 sm:px-6 sm:pt-10">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 pb-14 pt-8 sm:px-6 sm:pt-10">
+        {/* <div className="max-w-3xl animate-fade-up">
+          <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-navy-700">
+            <span className="h-px w-7 bg-navy-300" />
+            Otomasi administrasi produksi
+          </p>
+          <h1 className="mt-3 text-balance text-3xl font-semibold tracking-tight text-slate-900 sm:text-[2.5rem] sm:leading-[1.1]">
+            Cari produksi, lalu{" "}
+            <span className="text-navy-800">lihat, unduh, atau cetak SPK</span>
+          </h1>
+          <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-[15px]">
+            Pilih jenis produksi dan saring daftar berdasarkan tanggal atau
+            nomor produksi. Dari tabel hasil, buka pratinjau, unduh PDF, atau
+            cetak SPK dengan format yang konsisten — tanpa menyalin data secara
+            manual.
+          </p>
+
+          <div className="mt-5 flex flex-wrap gap-2">
+            {[
+              "Filter tanggal & nomor",
+              "View · Unduh · Print",
+              "Tanpa login",
+            ].map((feature) => (
+              <span
+                key={feature}
+                className="inline-flex items-center gap-1.5 rounded-full border border-slate-200/80 bg-white/70 px-3 py-1 text-[11px] font-medium text-slate-600"
+              >
+                <span className="h-1 w-1 rounded-full bg-navy-400" />
+                {feature}
+              </span>
+            ))}
+          </div>
+        </div> */}
         <div className="max-w-3xl animate-fade-up">
           <p className="inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-navy-700">
             <span className="h-px w-7 bg-navy-300" />
@@ -252,15 +392,16 @@ export default function App() {
             </span>
           </h1>
           <p className="mt-4 max-w-2xl text-sm leading-6 text-slate-600 sm:text-[15px]">
-            Pilih jenis produksi, masukkan ID, lalu periksa pratinjau. SPK siap
-            diunduh sebagai PDF A4 dengan format yang konsisten — tanpa menyalin
-            data secara manual.
+            Pilih jenis produksi dan saring daftar berdasarkan tanggal atau
+            nomor produksi. Dari tabel hasil, buka pratinjau, unduh PDF, atau
+            cetak SPK dengan format yang konsisten — tanpa menyalin data secara
+            manual.
           </p>
 
           <div className="mt-5 flex flex-wrap gap-2">
             {[
-              "Format A4 portrait",
-              "Nomor halaman otomatis",
+              "Filter tanggal & nomor",
+              "View · Unduh · Print",
               "Tanpa login",
             ].map((feature) => (
               <span
@@ -274,42 +415,44 @@ export default function App() {
           </div>
         </div>
 
-        <div className="mt-8 grid items-start gap-6 lg:grid-cols-[360px_minmax(0,1fr)] lg:gap-x-7 lg:gap-y-5">
-          <div className="min-w-0 lg:col-start-2 lg:row-start-1">
-            <SearchForm
-              type={type}
-              onTypeChange={handleTypeChange}
-              id={id}
-              onIdChange={handleIdChange}
-              onSubmit={handleSubmit}
-              loading={loading}
-              error={error}
-            />
-          </div>
-
-          <div className="min-w-0 lg:col-start-1 lg:row-span-2 lg:row-start-1">
+        <div className="mt-8">
+          <SearchForm
+            type={type}
+            onTypeChange={handleTypeChange}
+            filters={filters}
+            onFilterChange={handleFilterChange}
+            onSubmit={handleSubmit}
+            loading={list.loading}
+            error={formError}
+          >
             <DocumentSettings
               details={details}
               onChange={handleDetailsChange}
               onReset={handleResetDetails}
+              embedded
             />
-          </div>
+          </SearchForm>
+        </div>
 
-          <div
-            ref={previewRef}
-            className="min-w-0 scroll-mt-20 lg:col-start-2 lg:row-start-2"
-          >
-            {spk ? (
-              <div className="mb-4">
-                <ResultSummary
-                  spk={spk}
-                  countBahan={Array.isArray(spk.bahan) ? spk.bahan.length : 0}
-                  countHasil={Array.isArray(spk.hasil) ? spk.hasil.length : 0}
-                />
-              </div>
-            ) : null}
-            <SpkPreview spk={spk} loading={loading} details={previewDetails} />
-          </div>
+        <div className="mt-6">
+          <ProductionList
+            items={list.items}
+            total={list.total}
+            page={list.page}
+            limit={list.limit}
+            filter={list.filter}
+            loading={list.loading}
+            error={list.error}
+            actionError={actionError}
+            onDismissActionError={() => setActionError(null)}
+            hasSearched={list.hasSearched}
+            busy={busy}
+            onPageChange={handlePageChange}
+            onLimitChange={handleLimitChange}
+            onView={handleView}
+            onDownload={handleDownload}
+            onPrint={handlePrint}
+          />
         </div>
       </main>
 
@@ -325,6 +468,18 @@ export default function App() {
           </p>
         </div>
       </footer>
+
+      {modal ? (
+        <SpkModal
+          spk={modal.spk}
+          details={details}
+          onClose={() => setModal(null)}
+          onDownload={handleModalDownload}
+          onPrint={handleModalPrint}
+          downloading={modalBusy.download}
+          printing={modalBusy.print}
+        />
+      ) : null}
     </div>
   );
 }

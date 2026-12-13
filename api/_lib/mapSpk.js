@@ -77,6 +77,7 @@ function mapRow(row, index, { fallbackGudang, isHasil }) {
     no: normalizeNo(row?.dno, index),
     kode: codeOf(row?.item_id) || '-',
     nama: labelOf(row?.item_id) || '-',
+    pid: cleanText(row?.pid) || '-',
     qty: normalizeQty(row?.qty),
     satuan: labelOf(row?.unit) || '-',
     gudang: labelOf(row?.wh_id) || fallbackGudang || '-',

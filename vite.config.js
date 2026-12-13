@@ -49,6 +49,41 @@ function devApiPlugin() {
         }
       });
 
+      server.middlewares.use('/api/spk-list', async (req, res) => {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+
+        if (req.method !== 'GET') {
+          res.statusCode = 405;
+          res.end(JSON.stringify({ error: 'Metode tidak diizinkan.' }));
+          return;
+        }
+
+        try {
+          const { createSpkListResponse } = await import('./api/spk-list.js');
+          const url = new URL(req.url || '/', 'http://localhost');
+          const query = Object.fromEntries(url.searchParams.entries());
+          const result = await createSpkListResponse(query);
+
+          res.statusCode = result.status;
+          res.end(JSON.stringify(result.body));
+        } catch (error) {
+          const status = Number(error?.status) || 500;
+          if (status >= 500) {
+            console.error('[dev-api] list:', error?.detail || error);
+          }
+
+          res.statusCode = status;
+          res.end(
+            JSON.stringify({
+              error:
+                error?.publicMessage ||
+                'Terjadi kesalahan pada server. Coba lagi nanti.',
+            }),
+          );
+        }
+      });
+
       server.middlewares.use('/api/spk', async (req, res) => {
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.setHeader('Cache-Control', 'no-store');
