@@ -1,6 +1,7 @@
 import { useId, useRef, useState } from "react";
 
 const MAX_LOGO_BYTES = 500 * 1024;
+const MAX_LOGO_DIMENSION = 384;
 
 const labelClassName = "mb-1 block text-xs font-medium text-slate-600";
 const inputClassName =
@@ -61,6 +62,46 @@ function ChevronIcon({ open }) {
   );
 }
 
+function normalizeLogo(file) {
+  return new Promise((resolve, reject) => {
+    const objectUrl = URL.createObjectURL(file);
+    const image = new Image();
+
+    image.onload = () => {
+      URL.revokeObjectURL(objectUrl);
+
+      try {
+        if (!image.naturalWidth || !image.naturalHeight) {
+          throw new Error("Dimensi gambar tidak valid.");
+        }
+
+        const scale = Math.min(
+          1,
+          MAX_LOGO_DIMENSION / Math.max(image.naturalWidth, image.naturalHeight),
+        );
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Canvas tidak tersedia.");
+
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+        resolve(canvas.toDataURL("image/png"));
+      } catch (error) {
+        reject(error);
+      }
+    };
+
+    image.onerror = () => {
+      URL.revokeObjectURL(objectUrl);
+      reject(new Error("Gambar tidak dapat dibaca."));
+    };
+
+    image.src = objectUrl;
+  });
+}
+
 export default function DocumentSettings({
   details = {},
   onChange,
@@ -103,14 +144,11 @@ export default function DocumentSettings({
       return;
     }
 
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === "string") {
-        onChange("companyLogo", reader.result);
-      }
-    };
-    reader.onerror = () => setLogoError("Gagal membaca file logo.");
-    reader.readAsDataURL(file);
+    normalizeLogo(file)
+      .then((dataUrl) => onChange("companyLogo", dataUrl))
+      .catch(() =>
+        setLogoError("Gagal memproses logo. Coba simpan ulang sebagai PNG/JPG."),
+      );
   }
 
   function handleRemoveLogo() {

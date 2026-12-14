@@ -173,7 +173,10 @@ export default async function handler(req, res) {
           `[spk-list] ${error.code || 'ERROR'}: ${error.detail || error.message}`,
         );
       }
-      res.status(error.status || 500).json({ error: error.publicMessage });
+      res.status(error.status || 500).json({
+        error: error.publicMessage,
+        code: error.code,
+      });
       return;
     }
 

@@ -2,17 +2,17 @@
 
 |                 |                                                                           |
 | --------------- | ------------------------------------------------------------------------- |
-| **Versi**       | 1.2 (Diperbarui)                                                          |
-| **Tanggal**     | 13 Desember 2026                                                          |
+| **Versi**       | 1.3 (Diperbarui)                                                          |
+| **Tanggal**     | 14 Desember 2026                                                          |
 | **Status**      | Diimplementasikan; siap produksi (identitas perusahaan masih dapat diisi)  |
 | **Sumber data** | Beecloud 3.0 Open API                                                     |
 | **Layout SPK**  | Satu layout A4 potret Grafik Report (`layout_spk/spk-a4-grafik-report/`)   |
 
 **Perubahan dari v0.2:** layout SPK disetujui dan didokumentasikan (bagian 11.1), asumsi default dirapikan, pertanyaan terbuka dipersempit.
 
-**Perubahan dari v0.3:** seluruh update sistem sampai v1.2 sudah digabungkan ke dokumen ini. Ringkasannya ada di bagian 18, riwayat versi di bagian 19, dan rincian lengkapnya di `prd-update-v1.0.md`.
+**Perubahan dari v0.3:** seluruh update sistem sampai v1.3 sudah digabungkan ke dokumen ini. Ringkasannya ada di bagian 18, riwayat versi di bagian 19, dan rincian lengkapnya di `prd-update-v1.0.md`, `prd-update-v1.2.md`, dan `prd-update-v1.3.md`.
 
-> **Catatan pembacaan:** bagian 1–17 mempertahankan isi PRD dasar v0.3 sebagai acuan historis. Bila ada bagian yang berbeda dengan kondisi sistem sekarang, yang berlaku adalah ringkasan update di bagian 18 (dan `prd-update-v1.0.md`).
+> **Catatan pembacaan:** bagian 1–17 mempertahankan isi PRD dasar v0.3 sebagai acuan historis. Bila ada bagian yang berbeda dengan kondisi sistem sekarang, yang berlaku adalah ringkasan update di bagian 18 serta dokumen update versi terkait.
 
 ---
 
@@ -405,9 +405,9 @@ Identitas kop surat disimpan di `src/config/company.js` agar mudah diganti tanpa
 4. **Pencocokan nomor produksi:** persis atau sebagian.
 5. **Proteksi akses:** aplikasi tetap publik atau diberi pembatas sederhana.
 
-## 18. Update Sistem (v1.0 – v1.2)
+## 18. Update Sistem (v1.0 – v1.3)
 
-Bagian ini mencatat seluruh perubahan yang sudah ada di sistem sekarang, termasuk fitur yang ditambahkan lalu dihapus. Rincian lengkap ada di `prd-update-v1.0.md`.
+Bagian ini mencatat seluruh perubahan yang sudah ada di sistem sekarang, termasuk fitur yang ditambahkan lalu dihapus. Rincian lengkap v1.2 ada di `prd-update-v1.2.md`; update terbaru v1.3 ada di `prd-update-v1.3.md`.
 
 **Alur pencarian dan daftar produksi**
 
@@ -444,6 +444,14 @@ Bagian ini mencatat seluruh perubahan yang sudah ada di sistem sekarang, termasu
 - Vite dev server menyediakan adapter untuk `/api/spk-list`, `/api/spk`, dan `/api/credentials`.
 - Hook `useDebouncedValue` dihapus karena tidak dipakai lagi.
 
+**Informasi error dan autentikasi (v1.3)**
+
+- Pesan kegagalan pengambilan daftar produksi dipindahkan dari card **Daftar Produksi** ke card **Parameter SPK**.
+- Backend memberikan identitas penyebab error dalam field `code`; autentikasi (`AUTH`, `CONFIG`, atau `LOGIN_TOKEN`) menampilkan arahan untuk memeriksa Client key, Secret key, dan UUID pada panel Authorization.
+- Kegagalan layanan atau jaringan menampilkan informasi terpisah: jika layanan Beecloud bermasalah, pengguna diberi pesan coba lagi nanti; bila gagal berulang, pengguna juga diarahkan untuk memeriksa autentikasi.
+- Error validasi filter tetap tampil di card Parameter SPK dan tidak dicampur dengan error API.
+- Kedua respons Vercel/production dan middleware pengembangan Vite menyertakan `code` agar perilaku frontend konsisten di semua lingkungan.
+
 ## 19. Riwayat Versi
 
 | Versi   | Tanggal     | Ringkasan                                                                                                                                   |
@@ -452,3 +460,4 @@ Bagian ini mencatat seluruh perubahan yang sudah ada di sistem sekarang, termasu
 | 1.0     | 13 Des 2026 | Multi-layout A4/A5 (4 varian), pemilih & persistensi layout, kolom PID, identitas dokumen editable, panel Authorization lokal, `BEE_MOCK`, pagination per layout. |
 | 1.1     | 13 Des 2026 | Update flow: filter tanggal + nomor produksi menggantikan input ID, tabel daftar produksi, aksi View/Unduh/Print, endpoint `/api/spk-list`.   |
 | **1.2** | 13 Des 2026 | **Konsolidasi ke PRD ini:** satu layout A4 Grafik Report (4 layout & panel Layout dihapus), pratinjau pop up (panel tetap dihapus), panel identitas dipindah ke kartu Parameter SPK, kolom tabel daftar dari detail per ID, kalibrasi pagination, tabel lebar penuh. |
+| **1.3** | 14 Des 2026 | **Penanganan informasi error:** alert API dipindahkan ke card Parameter SPK; error layanan Beecloud dan autentikasi dibedakan; error respons menyertakan `code` pada production dan Vite dev; pengguna diarahkan memeriksa kredensial pada panel Authorization. |

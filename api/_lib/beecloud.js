@@ -24,6 +24,7 @@ const DEFAULT_TOKEN_TTL_MS = 50 * 60_000;
 const USER_MESSAGES = {
   notFound: 'Data produksi dengan ID tersebut tidak ditemukan.',
   beecloud: 'Layanan Beecloud 3.0 sedang bermasalah. Coba lagi nanti.',
+  auth: 'Autentikasi Beecloud 3.0 bermasalah. Cek kembali Client key, Secret key, dan UUID pada panel Authorization.',
   server: 'Terjadi kesalahan pada server. Coba lagi nanti.',
 };
 
@@ -47,6 +48,9 @@ const notFoundError = (detail) =>
 const upstreamError = (detail, cause, code = 'UPSTREAM') =>
   new BeecloudError(502, USER_MESSAGES.beecloud, { cause, detail, code });
 
+const authError = (detail, cause, code = 'AUTH') =>
+  new BeecloudError(502, USER_MESSAGES.auth, { cause, detail, code });
+
 function readConfig() {
   return {
     clientId: (process.env.BEE_CLIENT_ID || '').trim(),
@@ -68,7 +72,7 @@ function assertCredentials(config) {
     .map(([name]) => name);
 
   if (missing.length > 0) {
-    throw upstreamError(
+    throw authError(
       `Environment variable belum lengkap: ${missing.join(', ')}`,
       undefined,
       'CONFIG',
@@ -144,6 +148,14 @@ async function login() {
   }
 
   if (!response.ok) {
+    if (response.status === 401 || response.status === 403) {
+      throw authError(
+        `Login Beecloud 3.0 gagal (HTTP ${response.status}).`,
+        undefined,
+        'AUTH',
+      );
+    }
+
     throw upstreamError(
       `Login Beecloud 3.0 gagal (HTTP ${response.status}).`,
       undefined,
@@ -156,7 +168,7 @@ async function login() {
     data.access_token || data.accessToken || data.token || payload?.access_token || payload?.token;
 
   if (!token || typeof token !== 'string') {
-    throw upstreamError('Response login Beecloud 3.0 tidak berisi access_token.', undefined, 'LOGIN_TOKEN');
+    throw authError('Response login Beecloud 3.0 tidak berisi access_token.', undefined, 'LOGIN_TOKEN');
   }
 
   const expiresAt = readExpiryTimestamp(payload) - EXPIRY_SAFETY_WINDOW_MS;
@@ -255,7 +267,7 @@ export async function fetchProduction(type, id) {
   }
 
   if (response.status === 401) {
-    throw upstreamError('Beecloud 3.0 tetap membalas HTTP 401 setelah login ulang.', undefined, 'AUTH');
+    throw authError('Beecloud 3.0 tetap membalas HTTP 401 setelah login ulang.', undefined, 'AUTH');
   }
 
   if (!response.ok) {
@@ -312,7 +324,7 @@ export async function fetchProductionList(type, filter) {
   }
 
   if (response.status === 401) {
-    throw upstreamError(
+    throw authError(
       'Beecloud 3.0 tetap membalas HTTP 401 setelah login ulang.',
       undefined,
       'AUTH',

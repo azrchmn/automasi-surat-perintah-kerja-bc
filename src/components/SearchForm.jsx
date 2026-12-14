@@ -97,6 +97,7 @@ export default function SearchForm({
   onSubmit,
   loading,
   error,
+  errorCode,
   children,
 }) {
   const typeId = useId();
@@ -276,10 +277,6 @@ export default function SearchForm({
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500">
           <span className="inline-flex items-center gap-1.5">
             <span className="h-1 w-1 rounded-full bg-slate-400" />
-            Kosong = semua tanggal (17 Agustus 1945 – hari ini)
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <span className="h-1 w-1 rounded-full bg-slate-400" />
             {type === "bom"
               ? "Produksi berbasis bill of materials."
               : "Produksi manual tanpa bill of materials."}
@@ -288,7 +285,13 @@ export default function SearchForm({
 
         {error ? (
           <div className="mt-4">
-            <ErrorAlert>{error}</ErrorAlert>
+            <ErrorAlert>
+              {errorCode === "AUTH" || errorCode === "CONFIG"
+                ? "Autentikasi Beecloud 3.0 bermasalah. Cek kembali Client key, Secret key, dan UUID pada panel Authorization."
+                : errorCode === "VALIDATION"
+                  ? error
+                  : `${error} Jika masalah berulang, cek kembali autentikasi atau kredensial pada panel Authorization.`}
+            </ErrorAlert>
           </div>
         ) : null}
       </form>

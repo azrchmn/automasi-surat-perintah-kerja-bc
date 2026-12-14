@@ -402,7 +402,7 @@ export default function App() {
             {[
               "Filter tanggal & nomor",
               "View · Unduh · Print",
-              "Tanpa login",
+              "Tanpa Login",
             ].map((feature) => (
               <span
                 key={feature}
@@ -423,7 +423,8 @@ export default function App() {
             onFilterChange={handleFilterChange}
             onSubmit={handleSubmit}
             loading={list.loading}
-            error={formError}
+            error={formError || list.error}
+            errorCode={formError ? "VALIDATION" : list.errorCode}
           >
             <DocumentSettings
               details={details}

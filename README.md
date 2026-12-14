@@ -63,7 +63,6 @@ bergaya *Grafik Report* berdasarkan desain referensi di `layout_spk/spk-a4-grafi
 │       ├── credentials.js      # baca/tulis kredensial lokal
 │       └── envFile.js          # helper baca/tulis .env.local
 ├── public/
-│   ├── logo.png                # placeholder logo perusahaan
 │   └── fonts/                  # font Inter untuk PDF
 ├── layout_spk/                 # desain referensi layout (bukan kode produksi)
 ├── src/
@@ -180,13 +179,12 @@ export const company = {
   address: 'Jl. Contoh No. 1, Surabaya',
   phone: '(031) 1234567',
   email: 'admin@contoh.co.id',
-  logo: '/logo.png',
 };
 ```
 
-Ganti `public/logo.png` dengan logo perusahaan (PNG/JPG). Jika `logo` dikosongkan (`null`),
-template PDF menampilkan kotak placeholder logo. Tombol **Hapus data** pada panel identitas
-mengembalikan semuanya ke nilai bawaan ini.
+Logo hanya ditampilkan jika diunggah melalui panel **Identitas Dokumen**. Jika tidak ada logo,
+teks kop memakai seluruh lebar yang tersedia tanpa placeholder. Tombol **Hapus data** pada panel
+identitas mengembalikan teks perusahaan ke nilai bawaan ini dan menghapus logo.
 
 ## Deployment ke Vercel
 

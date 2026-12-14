@@ -79,6 +79,7 @@ function devApiPlugin() {
               error:
                 error?.publicMessage ||
                 'Terjadi kesalahan pada server. Coba lagi nanti.',
+              code: error?.code,
             }),
           );
         }
@@ -114,6 +115,7 @@ function devApiPlugin() {
               error:
                 error?.publicMessage ||
                 'Terjadi kesalahan pada server. Coba lagi nanti.',
+              code: error?.code,
             }),
           );
         }

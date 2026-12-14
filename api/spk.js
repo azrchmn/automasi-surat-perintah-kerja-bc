@@ -64,7 +64,10 @@ export default async function handler(req, res) {
       if (error.status >= 500 && error.status !== 404) {
         console.error(`[spk] ${error.code || 'ERROR'}: ${error.detail || error.message}`);
       }
-      res.status(error.status || 500).json({ error: error.publicMessage });
+      res.status(error.status || 500).json({
+        error: error.publicMessage,
+        code: error.code,
+      });
       return;
     }
 

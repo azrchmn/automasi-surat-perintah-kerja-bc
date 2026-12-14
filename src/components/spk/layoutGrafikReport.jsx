@@ -86,23 +86,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
   },
-  logoBox: {
-    width: 54,
-    height: 54,
-    alignItems: "center",
-    justifyContent: "center",
-  },
   logo: {
     width: 54,
     height: 54,
     objectFit: "contain",
   },
-  logoPlaceholderText: {
-    fontSize: 7,
-    color: "#555555",
-  },
   companyBlock: {
     flex: 1,
+  },
+  companyBlockWithLogo: {
     marginLeft: 15,
   },
   companyName: {
@@ -245,7 +237,8 @@ const styles = StyleSheet.create({
  */
 function estimateFirstHeaderHeight(spk, identity) {
   const company = identity ?? {};
-  const companyWidth = CONTENT_WIDTH - 54 - 15;
+  const companyWidth =
+    CONTENT_WIDTH - (company.logo ? 54 + 15 : 0);
 
   const nameLines = estimateLines(company.name, companyWidth, 15, 0.55);
   const metaLines = estimateLines(
@@ -285,7 +278,9 @@ function estimateFirstHeaderHeight(spk, identity) {
     0.55,
   );
 
-  return letterhead + 14.5 + titleHeight + infoHeight + 12 + bomLines * 16.5 + BORDER;
+  return (
+    letterhead + 14.5 + titleHeight + infoHeight + 12 + bomLines * 16.5 + BORDER
+  );
 }
 
 function buildLayoutPages(spk, identity) {
@@ -324,11 +319,7 @@ function buildLayoutPages(spk, identity) {
 function CompanyLogo({ logo }) {
   if (logo) return <Image src={logo} style={styles.logo} />;
 
-  return (
-    <View style={styles.logoBox}>
-      <Text style={styles.logoPlaceholderText}>[LOGO]</Text>
-    </View>
-  );
+  return null;
 }
 
 function DoubleRule() {
@@ -422,7 +413,12 @@ function FirstPageHeader({ spk, identity }) {
     <View>
       <View style={styles.letterhead}>
         <CompanyLogo logo={identity.logo} />
-        <View style={styles.companyBlock}>
+        <View
+          style={[
+            styles.companyBlock,
+            identity.logo ? styles.companyBlockWithLogo : null,
+          ]}
+        >
           <Text style={styles.companyName}>{identity.name}</Text>
           {meta ? <Text style={styles.companyMeta}>{meta}</Text> : null}
         </View>
@@ -526,10 +522,14 @@ function Notes({ spk }) {
         </View>
 
         <View style={styles.row}>
-          <View style={[styles.tableCell, styles.noteValueCell, { width: HALF }]}>
+          <View
+            style={[styles.tableCell, styles.noteValueCell, { width: HALF }]}
+          >
             <Text style={styles.text}>{displayValue(spk.keterangan)}</Text>
           </View>
-          <View style={[styles.tableCell, styles.noteValueCell, { width: HALF }]}>
+          <View
+            style={[styles.tableCell, styles.noteValueCell, { width: HALF }]}
+          >
             <Text style={styles.text}>{displayValue(spk.catatan)}</Text>
           </View>
         </View>
@@ -597,7 +597,7 @@ function PageFooter({ pageNumber, totalPages }) {
 
   return (
     <Text style={styles.footer} fixed>
-      Dokumen ini dibuat otomatis dari data Beecloud.{pageText}
+      Dokumen ini dibuat otomatis dari data Beecloud 3.0{pageText}
     </Text>
   );
 }

@@ -41,8 +41,8 @@ export function jenisLabel(spk) {
 
 /**
  * Identitas kop surat: nilai dari form menimpa default di company.js.
- * Bila belum ada satu pun data perusahaan yang diisi, seluruh kop memakai
- * identitas bawaan (termasuk placeholder).
+ * Bila belum ada satu pun data perusahaan yang diisi, teks kop memakai
+ * identitas bawaan. Logo hanya ditampilkan jika diunggah pengguna.
  */
 export function resolveIdentity(details, company) {
   const name = textOf(details?.companyName);
@@ -56,7 +56,7 @@ export function resolveIdentity(details, company) {
     address: hasCompanyDetails ? address : company.address,
     phone: hasCompanyDetails ? phone : company.phone,
     email: hasCompanyDetails ? email : company.email,
-    logo: textOf(details?.companyLogo) || company.logo,
+    logo: textOf(details?.companyLogo),
   };
 }
 

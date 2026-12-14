@@ -59,7 +59,12 @@ function SpinnerIcon({ className = "h-3.5 w-3.5" }) {
 
 function EyeIcon() {
   return (
-    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-3.5 w-3.5">
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      aria-hidden="true"
+      className="h-3.5 w-3.5"
+    >
       <path
         d="M2.5 10s2.7-4.4 7.5-4.4 7.5 4.4 7.5 4.4-2.7 4.4-7.5 4.4S2.5 10 2.5 10Z"
         stroke="currentColor"
@@ -73,7 +78,12 @@ function EyeIcon() {
 
 function DownloadIcon() {
   return (
-    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-3.5 w-3.5">
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      aria-hidden="true"
+      className="h-3.5 w-3.5"
+    >
       <path
         d="M10 3v8.2m0 0 3-3m-3 3-3-3"
         stroke="currentColor"
@@ -93,7 +103,12 @@ function DownloadIcon() {
 
 function PrintIcon() {
   return (
-    <svg viewBox="0 0 20 20" fill="none" aria-hidden="true" className="h-3.5 w-3.5">
+    <svg
+      viewBox="0 0 20 20"
+      fill="none"
+      aria-hidden="true"
+      className="h-3.5 w-3.5"
+    >
       <path
         d="M6 7V3.5h8V7M6 14.5H4.5A1.5 1.5 0 0 1 3 13V9a1.5 1.5 0 0 1 1.5-1.5h11A1.5 1.5 0 0 1 17 9v4a1.5 1.5 0 0 1-1.5 1.5H14"
         stroke="currentColor"
@@ -178,7 +193,10 @@ function ActionButton({
 function EmptyRow({ colSpan, children }) {
   return (
     <tr>
-      <td colSpan={colSpan} className="px-4 py-12 text-center text-sm text-slate-500">
+      <td
+        colSpan={colSpan}
+        className="px-4 py-12 text-center text-sm text-slate-500"
+      >
         {children}
       </td>
     </tr>
@@ -209,9 +227,7 @@ export default function ProductionList({
     [page, totalPages],
   );
 
-  const rangeLabel = filter
-    ? `Menampilkan produksi ${formatIsoDate(filter.startdate)} – ${formatIsoDate(filter.enddate)}`
-    : "Belum ada filter aktif";
+  const rangeLabel = filter ? `Menampilkan produksi` : "Belum ada filter aktif";
 
   const startItem = total === 0 ? 0 : (page - 1) * limit + 1;
   const endItem = Math.min(page * limit, total);
@@ -292,14 +308,6 @@ export default function ProductionList({
           >
             <CloseIcon />
           </button>
-        </div>
-      ) : null}
-
-      {error ? (
-        <div className="border-b border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 sm:px-5">
-          <p role="alert" className="leading-5">
-            {error}
-          </p>
         </div>
       ) : null}
 

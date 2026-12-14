@@ -8,6 +8,7 @@ const INITIAL_STATE = {
   filter: null,
   loading: false,
   error: null,
+  errorCode: null,
   hasSearched: false,
 };
 
@@ -40,6 +41,7 @@ export function useSpkList() {
         ...current,
         loading: true,
         error: null,
+        errorCode: null,
         hasSearched: true,
         page,
         limit,
@@ -78,6 +80,7 @@ export function useSpkList() {
             error:
               payload?.error ||
               'Gagal mengambil daftar produksi. Coba lagi beberapa saat lagi.',
+            errorCode: payload?.code || null,
           }));
           return;
         }
@@ -90,6 +93,7 @@ export function useSpkList() {
           filter: payload?.filter ?? null,
           loading: false,
           error: null,
+          errorCode: null,
           hasSearched: true,
         });
       } catch (error) {
@@ -102,6 +106,7 @@ export function useSpkList() {
           items: [],
           total: 0,
           error: NETWORK_ERROR,
+          errorCode: 'NETWORK',
         }));
       }
     },
